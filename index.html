@@ -371,6 +371,26 @@
     let squadDocRef = null;
     let broadcastChannel = null;
 
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return;
+        if (parsed.userId) state.userId = parsed.userId;
+        if (typeof parsed.displayName === 'string' && parsed.displayName.trim()) state.displayName = parsed.displayName.trim();
+        if (typeof parsed.tagline === 'string') state.tagline = parsed.tagline;
+        if (typeof parsed.isAdmin === 'boolean') state.isAdmin = parsed.isAdmin;
+        if (typeof parsed.entered === 'boolean') state.entered = parsed.entered;
+        if (typeof parsed.activeRoomId === 'string' && parsed.activeRoomId) state.activeRoomId = parsed.activeRoomId;
+        if (Array.isArray(parsed.rooms) && parsed.rooms.length > 0) state.rooms = parsed.rooms;
+        if (Array.isArray(parsed.members)) state.members = parsed.members;
+        if (Array.isArray(parsed.messages) && parsed.messages.length > 0) state.messages = parsed.messages;
+      } catch (err) {
+        console.warn('Could not load saved squad state:', err);
+      }
+    }
+
     function updateSyncStatus(text, isOnline) {
       const el = document.getElementById('sync-status-text');
       if (!el) return;
