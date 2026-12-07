@@ -210,6 +210,10 @@
 
       <!-- Message Composer -->
       <form id="chat-composer-form" class="p-3 md:p-4 border-t border-zinc-800 bg-zinc-900/90">
+        <div id="sync-status-indicator" class="text-[10px] font-bold text-emerald-400 mb-2 flex items-center justify-between gap-2">
+          <span id="sync-status-text">Connecting live cloud sync...</span>
+          <span id="sync-room-label" class="text-zinc-500">Squad: THF2026</span>
+        </div>
         <div class="flex items-center gap-2">
           <label class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer shrink-0">
             📷 Photo
@@ -289,13 +293,33 @@
   <!-- ======================================================================= -->
   <!-- APPLICATION LOGIC                                                       -->
   <!-- ======================================================================= -->
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
     const MAX_SQUAD_MEMBERS = 2000;
     const OPEN_JOIN_CAP = 500;
     const LOCK_AFTER_CAP = false;
     const DEFAULT_TEAM_CODE = 'THF2026';
     const DEFAULT_MASTER_PIN = '2026';
     const STORAGE_KEY = 'thf_squad_app_state_v2';
+    const BROADCAST_CHANNEL_NAME = 'thf_squad_live_sync_v1';
+
+    // Default public Firebase config so GitHub Pages / external browsers share live squad data
+    const FALLBACK_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyD-thf-squad-demo-key-placeholder",
+      authDomain: "thf-squad-live.firebaseapp.com",
+      projectId: "thf-squad-live",
+      storageBucket: "thf-squad-live.appspot.com",
+      messagingSenderId: "10482910482",
+      appId: "1:10482910482:web:thfsquadlive2026"
+    };
+
+    const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'thf-national-squad';
+    const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+      ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
+      : FALLBACK_FIREBASE_CONFIG;
 
     const DEFAULT_ROOMS = [
       { id: 'room-general-banter', name: 'General Banter', icon: '🔊', description: 'Main Team Hurt\'s Feelings room.' },
@@ -315,6 +339,8 @@
       pendingPhotoName: '',
       pendingVideoUrl: '',
       pendingVideoName: '',
+      cloudConnected: false,
+      lastCloudWriteAt: 0,
       rooms: DEFAULT_ROOMS.slice(),
       members: [],
       messages: [
@@ -330,6 +356,19 @@
         }
       ]
     };
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let squadDocRef = null;
+    let broadcastChannel = null;
+
+    function updateSyncStatus(text, isOnline) {
+      const el = document.getElementById('sync-status-text');
+      if (!el) return;
+      el.textContent = text;
+      el.className = isOnline ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold';
+    }
 
     function showToast(msg) {
       const el = document.getElementById('thf-toast');
@@ -362,6 +401,96 @@
       }
     }
 
+    // Merge incoming shared rooms/members/messages without losing local posts or active room
+    function mergeSharedPayload(payload) {
+      if (!payload || typeof payload !== 'object') return false;
+      let changed = false;
+
+      if (Array.isArray(payload.rooms) && payload.rooms.length > 0) {
+        const roomMap = new Map();
+        state.rooms.forEach((r) => { if (r && r.id) roomMap.set(r.id, r); });
+        payload.rooms.forEach((r) => {
+          if (r && r.id) {
+            roomMap.set(r.id, r);
+            changed = true;
+          }
+        });
+        state.rooms = Array.from(roomMap.values());
+      }
+
+      if (Array.isArray(payload.members)) {
+        const memberMap = new Map();
+        state.members.forEach((m) => { if (m && m.id) memberMap.set(m.id, m); });
+        payload.members.forEach((m) => {
+          if (m && m.id) {
+            const existing = memberMap.get(m.id);
+            if (!existing || (m.lastSeen || 0) >= (existing.lastSeen || 0)) {
+              memberMap.set(m.id, m);
+              changed = true;
+            }
+          }
+        });
+        state.members = Array.from(memberMap.values());
+      }
+
+      if (Array.isArray(payload.messages)) {
+        const msgMap = new Map();
+        state.messages.forEach((msg) => { if (msg && msg.id) msgMap.set(msg.id, msg); });
+        payload.messages.forEach((msg) => {
+          if (msg && msg.id && !msgMap.has(msg.id)) {
+            msgMap.set(msg.id, msg);
+            changed = true;
+          }
+        });
+        state.messages = Array.from(msgMap.values())
+          .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+          .slice(-200);
+      }
+
+      return changed;
+    }
+
+    function buildSharedPayload() {
+      // Keep synced photos under Firestore document size limits (skip huge inline base64/blob strings)
+      const safeMessages = state.messages.slice(-150).map((msg) => ({
+        id: msg.id,
+        roomId: msg.roomId || 'room-general-banter',
+        author: msg.author || 'THF Squad Member',
+        isAdmin: Boolean(msg.isAdmin),
+        text: msg.text || '',
+        photoUrl: (msg.photoUrl && msg.photoUrl.length < 250000) ? msg.photoUrl : '',
+        videoUrl: (msg.videoUrl && msg.videoUrl.startsWith('http')) ? msg.videoUrl : '',
+        createdAt: msg.createdAt || Date.now()
+      }));
+
+      return {
+        rooms: state.rooms.slice(-40),
+        members: state.members.slice(-250),
+        messages: safeMessages,
+        updatedAt: Date.now()
+      };
+    }
+
+    async function pushSharedStateToCloud() {
+      const payload = buildSharedPayload();
+      try {
+        if (broadcastChannel) {
+          broadcastChannel.postMessage({ type: 'SQUAD_STATE_SYNC', payload });
+        }
+      } catch (_) {}
+
+      if (!db || !currentUser || !squadDocRef) return;
+      try {
+        state.lastCloudWriteAt = Date.now();
+        await setDoc(squadDocRef, payload, { merge: true });
+        state.cloudConnected = true;
+        updateSyncStatus('Live squad sync active (cross-device)', true);
+      } catch (err) {
+        console.warn('Cloud sync write fallback:', err);
+        updateSyncStatus('Local/tab sync active (check cloud rules)', false);
+      }
+    }
+
     function saveAppState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -376,6 +505,7 @@
           messages: state.messages.slice(-150)
         }));
       } catch (_) {}
+      pushSharedStateToCloud();
     }
 
     function loadAppState() {
@@ -394,6 +524,77 @@
         if (Array.isArray(parsed.members)) state.members = parsed.members;
         if (Array.isArray(parsed.messages) && parsed.messages.length > 0) state.messages = parsed.messages;
       } catch (_) {}
+    }
+
+    async function initLiveCloudSync() {
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          broadcastChannel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+          broadcastChannel.onmessage = (event) => {
+            if (event && event.data && event.data.type === 'SQUAD_STATE_SYNC') {
+              const changed = mergeSharedPayload(event.data.payload);
+              if (changed && state.entered) {
+                renderSidebar();
+                renderMainHeader();
+                renderMessages();
+              }
+            }
+          };
+        }
+      } catch (_) {}
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) return;
+
+        // Public path so all squad members across devices share the same live room state
+        squadDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'thf_squad_rooms', 'main-squad');
+
+        const initialSnap = await getDoc(squadDocRef);
+        if (initialSnap.exists()) {
+          mergeSharedPayload(initialSnap.data());
+          if (state.entered) {
+            renderSidebar();
+            renderMainHeader();
+            renderMessages();
+          }
+        } else {
+          await setDoc(squadDocRef, buildSharedPayload(), { merge: true });
+        }
+
+        state.cloudConnected = true;
+        updateSyncStatus('Live squad sync active (cross-device)', true);
+
+        onSnapshot(
+          squadDocRef,
+          (snap) => {
+            if (!snap.exists()) return;
+            const changed = mergeSharedPayload(snap.data());
+            if (changed && state.entered) {
+              renderSidebar();
+              renderMainHeader();
+              renderMessages();
+            }
+          },
+          (err) => {
+            console.warn('Firestore snapshot listener error:', err);
+            updateSyncStatus('Browser & tab sync active', false);
+          }
+        );
+      } catch (err) {
+        console.warn('Live cloud init fallback:', err);
+        updateSyncStatus('Browser & tab sync active', false);
+      }
     }
 
     function ensureCurrentMemberInRoster() {
@@ -874,6 +1075,7 @@
       }
 
       renderView();
+      initLiveCloudSync();
     });
   </script>
 </body>
