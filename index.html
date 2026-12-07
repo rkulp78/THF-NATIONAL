@@ -630,23 +630,22 @@
         isAdmin: state.isAdmin,
         lastSeen: Date.now()
       };
-      if (existingIndex >= 0) {
-        state.members[existingIndex] = record;
-      } else {
-        state.members.push(record);
+    function enterSquadRoom(nameInputVal, asAdmin) {
+      try {
+        const cleanName = String(nameInputVal || '').trim() || (asAdmin ? 'ROB THF VP' : 'THF Squad Member');
+        state.displayName = cleanName;
+        state.tagline = asAdmin ? 'Squad Owner / Admin' : 'THF Squad Member';
+        state.isAdmin = Boolean(asAdmin);
+        state.entered = true;
+        ensureCurrentMemberInRoster();
+        saveAppState();
+        renderView();
+        showToast(asAdmin ? ('Admin unlocked for ' + cleanName) : ('Welcome to TEAM HERTZ FEELINGS, ' + cleanName + '!'));
+      } catch (err) {
+        console.warn('Entry fallback triggered:', err);
+        state.entered = true;
+        renderView();
       }
-    }
-
-      enterSquadRoom(nameInputVal, asAdmin) {
-      const cleanName = String(nameInputVal || '').trim() || (asAdmin ? 'ROB THF VP' : 'THF Squad Member');
-      state.displayName = cleanName;
-      state.tagline = asAdmin ? 'Squad Owner / Admin' : 'THF Squad Member';
-      state.isAdmin = Boolean(asAdmin);
-      state.entered = true;
-      ensureCurrentMemberInRoster();
-      saveAppState();
-      renderView();
-      showToast(asAdmin ? ('Admin unlocked for ' + cleanName) : ('Welcome to TEAM HERTZ FEELINGS, ' + cleanName + '!'));
     }
 
     function returnToGate() {
@@ -664,8 +663,9 @@
     function handleTeammateEnter() {
       const nameEl = document.getElementById('gate-name-input');
       const codeEl = document.getElementById('gate-code-input');
-      const enteredCode = ((codeEl && codeEl.value) || DEFAULT_TEAM_CODE).trim().toUpperCase();
-      if (enteredCode !== DEFAULT_TEAM_CODE) {
+      const rawCode = codeEl && typeof codeEl.value === 'string' ? codeEl.value.trim().toUpperCase() : '';
+      const enteredCode = rawCode || DEFAULT_TEAM_CODE;
+      if (rawCode && enteredCode !== DEFAULT_TEAM_CODE) {
         showToast('Team Access Code is ' + DEFAULT_TEAM_CODE + '.');
         return;
       }
