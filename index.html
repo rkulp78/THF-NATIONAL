@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Team Hurt's Feelings — Squad Room</title>
+  <title>TEAM HERTZ FEELINGS — Squad Room</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -48,13 +48,19 @@
   <div id="access-gate-screen" class="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-zinc-950 via-slate-900 to-zinc-950">
     <div class="w-full max-w-md rounded-3xl bg-zinc-900/95 border border-zinc-800 shadow-2xl overflow-hidden animate-pop">
       <!-- Top Banner -->
-      <div class="p-6 bg-gradient-to-r from-rose-600 via-fuchsia-600 to-indigo-600 text-white">
+      <div class="p-6 bg-gradient-to-r from-zinc-950 via-zinc-900 to-lime-950 border-b border-lime-500/30 text-white">
         <div class="flex items-center justify-between gap-2 mb-3">
-          <span class="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-extrabold uppercase tracking-wider">Private Squad Room</span>
-          <span class="text-xs font-extrabold tracking-wide bg-black/25 px-2.5 py-1 rounded-full">Code: THF2026</span>
+          <span class="px-2.5 py-1 rounded-full bg-lime-400/15 text-lime-300 border border-lime-400/30 text-[10px] font-extrabold uppercase tracking-wider">Private Squad Room</span>
+          <span class="text-xs font-extrabold tracking-wide bg-lime-400 text-zinc-950 px-2.5 py-1 rounded-full">Code: THF2026</span>
         </div>
-        <h1 class="text-2xl font-black tracking-tight">TEAM HURT'S FEELINGS</h1>
-        <p class="mt-1.5 text-xs text-white/90 leading-relaxed">
+        <div class="flex items-center gap-2 text-lime-400 text-sm font-black italic tracking-wider">
+          <span>TEAM</span>
+          <svg viewBox="0 0 140 24" class="h-5 w-28 stroke-lime-400 fill-none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 14 H36 L44 5 L52 20 L60 2 L68 22 L76 12 H138" />
+          </svg>
+        </div>
+        <h1 class="mt-0.5 text-2xl sm:text-3xl font-black tracking-wider uppercase text-lime-400 drop-shadow">HERTZ FEELINGS</h1>
+        <p class="mt-1.5 text-xs text-zinc-300 leading-relaxed">
           Private 2,000-member squad chat, photo drop &amp; video hub. Enter your name and team code to jump right in or unlock Admin.
         </p>
       </div>
@@ -122,10 +128,11 @@
         <!-- Brand Header -->
         <div class="flex items-center justify-between gap-2 pb-3 border-b border-zinc-800">
           <div>
-            <div class="text-sm font-black tracking-tight text-white">TEAM HURT'S FEELINGS</div>
+            <div class="text-[10px] font-black italic tracking-wider text-lime-400 leading-none">TEAM</div>
+            <div class="text-sm font-black tracking-wide uppercase text-lime-400">HERTZ FEELINGS</div>
             <div id="sidebar-member-count" class="text-[11px] text-zinc-400 font-semibold">Cap: 500 open / 2,000 max</div>
           </div>
-          <span id="admin-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-extrabold uppercase">
+          <span id="admin-badge" class="hidden px-2 py-0.5 rounded-full bg-lime-400/20 text-lime-300 border border-lime-400/30 text-[10px] font-extrabold uppercase">
             Admin
           </span>
         </div>
@@ -188,7 +195,7 @@
             <span id="active-room-icon" class="text-lg">🔊</span>
             <h2 id="active-room-name" class="text-base font-black text-white">General Banter</h2>
           </div>
-          <p id="active-room-desc" class="text-xs text-zinc-400 mt-0.5">Main Team Hurt's Feelings room.</p>
+          <p id="active-room-desc" class="text-xs text-zinc-400 mt-0.5">Main TEAM HERTZ FEELINGS room.</p>
         </div>
         <div class="flex items-center gap-2 text-xs">
           <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
@@ -305,6 +312,7 @@
     const DEFAULT_MASTER_PIN = '2026';
     const STORAGE_KEY = 'thf_squad_app_state_v2';
     const BROADCAST_CHANNEL_NAME = 'thf_squad_live_sync_v1';
+    const SHARED_SYNC_ENDPOINT = 'https://kvdb.io/A2x9M7pQ4nK8rL3wV6zY1t/thf_national_squad_v1';
 
     // Default public Firebase config so GitHub Pages / external browsers share live squad data
     const FALLBACK_FIREBASE_CONFIG = {
@@ -322,7 +330,7 @@
       : FALLBACK_FIREBASE_CONFIG;
 
     const DEFAULT_ROOMS = [
-      { id: 'room-general-banter', name: 'General Banter', icon: '🔊', description: 'Main Team Hurt\'s Feelings room.' },
+      { id: 'room-general-banter', name: 'General Banter', icon: '🔊', description: 'Main TEAM HERTZ FEELINGS room.' },
       { id: 'room-video-drops', name: 'Video Drops', icon: '🎬', description: 'Share clips, reels, and videos.' },
       { id: 'room-squad-roll-call', name: 'Squad Roll Call', icon: '🛡️', description: 'Check in with the team.' }
     ];
@@ -349,7 +357,7 @@
           roomId: 'room-general-banter',
           author: 'ROB THF VP',
           isAdmin: true,
-          text: 'Welcome to Team Hurt\'s Feelings! Drop a message, photo, or video clip below.',
+          text: 'Welcome to TEAM HERTZ FEELINGS! Drop a message, photo, or video clip below.',
           photoUrl: '',
           videoUrl: '',
           createdAt: Date.now() - 60000
@@ -479,6 +487,19 @@
         }
       } catch (_) {}
 
+      // Sync across separate phones & browsers using a shared HTTP JSON store
+      try {
+        const res = await fetch(SHARED_SYNC_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          state.cloudConnected = true;
+          updateSyncStatus('Live squad sync active (cross-device)', true);
+        }
+      } catch (_) {}
+
       if (!db || !currentUser || !squadDocRef) return;
       try {
         state.lastCloudWriteAt = Date.now();
@@ -504,25 +525,22 @@
           members: state.members,
           messages: state.messages.slice(-150)
         }));
-      } catch (_) {}
-      pushSharedStateToCloud();
-    }
-
-    function loadAppState() {
+    async function pullSharedStateFromEndpoint() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object') return;
-        if (parsed.userId) state.userId = parsed.userId;
-        if (parsed.displayName) state.displayName = parsed.displayName;
-        if (parsed.tagline) state.tagline = parsed.tagline;
-        if (typeof parsed.isAdmin === 'boolean') state.isAdmin = parsed.isAdmin;
-        if (typeof parsed.entered === 'boolean') state.entered = parsed.entered;
-        if (parsed.activeRoomId) state.activeRoomId = parsed.activeRoomId;
-        if (Array.isArray(parsed.rooms) && parsed.rooms.length > 0) state.rooms = parsed.rooms;
-        if (Array.isArray(parsed.members)) state.members = parsed.members;
-        if (Array.isArray(parsed.messages) && parsed.messages.length > 0) state.messages = parsed.messages;
+        const res = await fetch(SHARED_SYNC_ENDPOINT + '?t=' + Date.now(), {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (!res.ok) return;
+        const remotePayload = await res.json();
+        const changed = mergeSharedPayload(remotePayload);
+        state.cloudConnected = true;
+        updateSyncStatus('Live squad sync active (cross-device)', true);
+        if (changed && state.entered) {
+          renderSidebar();
+          renderMainHeader();
+          renderMessages();
+        }
       } catch (_) {}
     }
 
@@ -542,6 +560,9 @@
           };
         }
       } catch (_) {}
+
+      await pullSharedStateFromEndpoint();
+      setInterval(pullSharedStateFromEndpoint, 3000);
 
       try {
         const app = initializeApp(firebaseConfig);
@@ -616,7 +637,7 @@
       }
     }
 
-    function enterSquadRoom(nameInputVal, asAdmin) {
+      enterSquadRoom(nameInputVal, asAdmin) {
       const cleanName = String(nameInputVal || '').trim() || (asAdmin ? 'ROB THF VP' : 'THF Squad Member');
       state.displayName = cleanName;
       state.tagline = asAdmin ? 'Squad Owner / Admin' : 'THF Squad Member';
@@ -625,7 +646,7 @@
       ensureCurrentMemberInRoster();
       saveAppState();
       renderView();
-      showToast(asAdmin ? ('Admin unlocked for ' + cleanName) : ('Welcome to Team Hurt\'s Feelings, ' + cleanName + '!'));
+      showToast(asAdmin ? ('Admin unlocked for ' + cleanName) : ('Welcome to TEAM HERTZ FEELINGS, ' + cleanName + '!'));
     }
 
     function returnToGate() {
