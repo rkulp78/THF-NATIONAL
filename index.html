@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Hurt's Feelings — Squad Room</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.96) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.18s ease-out forwards;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-rose-500 selection:text-white min-h-screen">
+  <!-- Toast Notification -->
+  <div id="thf-toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-2xl bg-white text-zinc-950 text-xs font-extrabold shadow-2xl border border-zinc-200 max-w-[92vw] text-center"></div>
+
+  <!-- ======================================================================= -->
+  <!-- ACCESS GATE SCREEN                                                      -->
+  <!-- ======================================================================= -->
+  <div id="access-gate-screen" class="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-zinc-950 via-slate-900 to-zinc-950">
+    <div class="w-full max-w-md rounded-3xl bg-zinc-900/95 border border-zinc-800 shadow-2xl overflow-hidden animate-pop">
+      <!-- Top Banner -->
+      <div class="p-6 bg-gradient-to-r from-rose-600 via-fuchsia-600 to-indigo-600 text-white">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-extrabold uppercase tracking-wider">Private Squad Room</span>
+          <span class="text-xs font-extrabold tracking-wide bg-black/25 px-2.5 py-1 rounded-full">Code: THF2026</span>
+        </div>
+        <h1 class="text-2xl font-black tracking-tight">TEAM HURT'S FEELINGS</h1>
+        <p class="mt-1.5 text-xs text-white/90 leading-relaxed">
+          Private 2,000-member squad chat, photo drop &amp; video hub. Enter your name and team code to jump right in or unlock Admin.
+        </p>
+      </div>
+
+      <!-- Teammate Entry & Admin Login -->
+      <div id="gate-request-form-wrap" class="p-6 space-y-5 text-xs">
+        <form id="gate-request-form" action="javascript:void(0)" class="space-y-3.5">
+          <div>
+            <label for="gate-name-input" class="block font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5">Your Name</label>
+            <input id="gate-name-input" type="text" maxlength="32" placeholder="e.g., Ky Prez or Donald" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-semibold text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+          <div>
+            <label for="gate-code-input" class="block font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5">Team Access Code</label>
+            <input id="gate-code-input" type="text" maxlength="24" value="THF2026" placeholder="THF2026" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-extrabold uppercase text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+          <button id="gate-enter-squad-btn" type="button" onclick="window.__thfQuickEnter && window.__thfQuickEnter(event)" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-rose-600/25 transition cursor-pointer">
+            Enter Squad Room
+          </button>
+        </form>
+
+        <div class="pt-4 border-t border-zinc-800 space-y-2.5">
+          <p class="font-extrabold uppercase tracking-wider text-amber-400">Owner / Admin Login</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="gate-admin-name-input" type="text" maxlength="32" placeholder="Admin name (optional)" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <div class="flex gap-2">
+              <input id="gate-admin-pin-input" type="password" inputmode="numeric" placeholder="PIN (2026)" class="w-full min-w-0 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 font-bold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <button id="gate-admin-unlock-btn" type="button" onclick="window.__thfQuickUnlock && window.__thfQuickUnlock(event)" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold shrink-0 transition cursor-pointer">
+                Unlock
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN SQUAD APP SHELL                                                    -->
+  <!-- ======================================================================= -->
+  <div id="app-shell" class="hidden min-h-screen w-full flex flex-col md:flex-row bg-zinc-950 text-zinc-100">
+    <!-- Mobile Top Bar -->
+    <header class="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-zinc-900/95 border-b border-zinc-800 backdrop-blur">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="mobile-menu-btn" type="button" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">
+          ☰
+        </button>
+        <div class="min-w-0">
+          <div id="mobile-room-title" class="text-sm font-black truncate"># General Banter</div>
+          <div class="text-[10px] text-emerald-400 font-bold">THF Squad • Live</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="mobile-profile-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold">
+          Profile
+        </button>
+        <button id="mobile-leave-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 text-[11px] font-bold">
+          Exit
+        </button>
+      </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside id="squad-sidebar" class="hidden md:flex md:w-72 lg:w-80 shrink-0 flex-col bg-zinc-900 border-r border-zinc-800 justify-between">
+      <div class="p-4 space-y-5 overflow-y-auto">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-zinc-800">
+          <div>
+            <div class="text-sm font-black tracking-tight text-white">TEAM HURT'S FEELINGS</div>
+            <div id="sidebar-member-count" class="text-[11px] text-zinc-400 font-semibold">Cap: 500 open / 2,000 max</div>
+          </div>
+          <span id="admin-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-extrabold uppercase">
+            Admin
+          </span>
+        </div>
+
+        <!-- Search Squad / Chat -->
+        <div>
+          <label for="squad-search-input" class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5">Search Feed &amp; Squad</label>
+          <input id="squad-search-input" type="text" placeholder="Filter messages or teammates..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+
+        <!-- Squad Channels -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">Squad Channels</span>
+            <button id="open-channel-modal-btn" type="button" class="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-extrabold cursor-pointer">
+              + New
+            </button>
+          </div>
+          <div id="channel-list" class="space-y-1"></div>
+        </div>
+
+        <!-- Active Roster -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">Squad Roster</span>
+            <span id="roster-count-pill" class="text-[10px] font-bold text-emerald-400">1 online</span>
+          </div>
+          <div id="roster-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Current User Footer -->
+      <div class="p-4 border-t border-zinc-800 bg-zinc-950/60 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="current-user-avatar" class="w-9 h-9 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center text-xs font-black text-white shrink-0">
+            TH
+          </div>
+          <div class="min-w-0">
+            <div id="current-user-name" class="text-xs font-extrabold text-white truncate">THF Squad Member</div>
+            <div id="current-user-tagline" class="text-[10px] text-zinc-400 truncate">THF Squad Member</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="edit-profile-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold cursor-pointer">
+            Edit
+          </button>
+          <button id="sign-out-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 text-[11px] font-bold cursor-pointer">
+            Gate
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat & Media Column -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-[75vh] md:h-screen bg-zinc-950">
+      <!-- Desktop Channel Header -->
+      <div class="hidden md:flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-zinc-900/60">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="active-room-icon" class="text-lg">🔊</span>
+            <h2 id="active-room-name" class="text-base font-black text-white">General Banter</h2>
+          </div>
+          <p id="active-room-desc" class="text-xs text-zinc-400 mt-0.5">Main Team Hurt's Feelings room.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
+            Code: THF2026
+          </span>
+        </div>
+      </div>
+
+      <!-- Messages Feed -->
+      <div id="messages-feed" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4"></div>
+
+      <!-- Pending Photo / Video Attachment Preview -->
+      <div id="attachment-preview-bar" class="hidden px-4 md:px-6 py-2.5 bg-zinc-900 border-t border-zinc-800 flex items-center justify-between gap-3 text-xs">
+        <div id="attachment-preview-label" class="font-bold text-amber-300 truncate">Attachment ready</div>
+        <button id="clear-attachment-btn" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold shrink-0">
+          Remove
+        </button>
+      </div>
+
+      <!-- Message Composer -->
+      <form id="chat-composer-form" class="p-3 md:p-4 border-t border-zinc-800 bg-zinc-900/90">
+        <div class="flex items-center gap-2">
+          <label class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer shrink-0">
+            📷 Photo
+            <input id="photo-file-input" type="file" accept="image/*" class="hidden" />
+          </label>
+          <label class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer shrink-0">
+            🎬 Video
+            <input id="video-file-input" type="file" accept="video/*" class="hidden" />
+          </label>
+          <input id="chat-message-input" type="text" maxlength="1000" placeholder="Drop a message to the squad..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-extrabold shrink-0 transition cursor-pointer">
+            Send
+          </button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: CREATE SQUAD CHANNEL                                            -->
+  <!-- ======================================================================= -->
+  <div id="new-channel-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-zinc-900 w-full max-w-sm rounded-3xl border border-zinc-800 shadow-2xl overflow-hidden animate-pop">
+      <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-white">Create Squad Channel</h2>
+        <button id="close-channel-modal-btn" type="button" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">
+          ✕
+        </button>
+      </div>
+      <form id="create-channel-form" class="p-6 space-y-4 text-xs">
+        <div>
+          <label for="new-channel-name" class="block font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5">Channel Name</label>
+          <input id="new-channel-name" type="text" maxlength="32" required placeholder="e.g., Bass Demos" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-semibold text-white" />
+        </div>
+        <div>
+          <label for="new-channel-icon" class="block font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5">Icon Emoji</label>
+          <input id="new-channel-icon" type="text" maxlength="6" value="🔊" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-semibold text-white" />
+        </div>
+        <div>
+          <label for="new-channel-desc" class="block font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5">Description</label>
+          <input id="new-channel-desc" type="text" maxlength="90" placeholder="What this room is for..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm cursor-pointer">
+          Create Channel
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: EDIT SQUAD PROFILE                                               -->
+  <!-- ======================================================================= -->
+  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-zinc-900 w-full max-w-sm rounded-3xl border border-zinc-800 shadow-2xl overflow-hidden animate-pop">
+      <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-white">Edit Squad Profile</h2>
+        <button id="close-profile-modal-btn" type="button" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">
+          ✕
+        </button>
+      </div>
+      <form id="edit-profile-form" class="p-6 space-y-4 text-xs">
+        <div>
+          <label for="profile-name-input" class="block font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5">Display Name</label>
+          <input id="profile-name-input" type="text" maxlength="32" required class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm font-semibold text-white" />
+        </div>
+        <div>
+          <label for="profile-tagline-input" class="block font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5">Tagline / Role</label>
+          <input id="profile-tagline-input" type="text" maxlength="60" placeholder="e.g., Florida Chapter or Bass Head" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm cursor-pointer">
+          Save Profile
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC                                                       -->
+  <!-- ======================================================================= -->
+  <script>
+    const MAX_SQUAD_MEMBERS = 2000;
+    const OPEN_JOIN_CAP = 500;
+    const LOCK_AFTER_CAP = false;
+    const DEFAULT_TEAM_CODE = 'THF2026';
+    const DEFAULT_MASTER_PIN = '2026';
+    const STORAGE_KEY = 'thf_squad_app_state_v2';
+
+    const DEFAULT_ROOMS = [
+      { id: 'room-general-banter', name: 'General Banter', icon: '🔊', description: 'Main Team Hurt\'s Feelings room.' },
+      { id: 'room-video-drops', name: 'Video Drops', icon: '🎬', description: 'Share clips, reels, and videos.' },
+      { id: 'room-squad-roll-call', name: 'Squad Roll Call', icon: '🛡️', description: 'Check in with the team.' }
+    ];
+
+    const state = {
+      userId: null,
+      displayName: 'THF Squad Member',
+      tagline: 'THF Squad Member',
+      isAdmin: false,
+      entered: false,
+      activeRoomId: 'room-general-banter',
+      searchQuery: '',
+      pendingPhotoUrl: '',
+      pendingPhotoName: '',
+      pendingVideoUrl: '',
+      pendingVideoName: '',
+      rooms: DEFAULT_ROOMS.slice(),
+      members: [],
+      messages: [
+        {
+          id: 'msg-welcome-1',
+          roomId: 'room-general-banter',
+          author: 'ROB THF VP',
+          isAdmin: true,
+          text: 'Welcome to Team Hurt\'s Feelings! Drop a message, photo, or video clip below.',
+          photoUrl: '',
+          videoUrl: '',
+          createdAt: Date.now() - 60000
+        }
+      ]
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('thf-toast');
+      if (!el) return;
+      el.textContent = String(msg || '');
+      el.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getInitials(name) {
+      const parts = String(name || 'TH').trim().split(/\s+/);
+      return ((parts[0] && parts[0][0]) || 'T') + ((parts[1] && parts[1][0]) || (parts[0] && parts[0][1]) || 'H');
+    }
+
+    function formatTime(ts) {
+      try {
+        return new Date(ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function saveAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          userId: state.userId,
+          displayName: state.displayName,
+          tagline: state.tagline,
+          isAdmin: state.isAdmin,
+          entered: state.entered,
+          activeRoomId: state.activeRoomId,
+          rooms: state.rooms,
+          members: state.members,
+          messages: state.messages.slice(-150)
+        }));
+      } catch (_) {}
+    }
+
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return;
+        if (parsed.userId) state.userId = parsed.userId;
+        if (parsed.displayName) state.displayName = parsed.displayName;
+        if (parsed.tagline) state.tagline = parsed.tagline;
+        if (typeof parsed.isAdmin === 'boolean') state.isAdmin = parsed.isAdmin;
+        if (typeof parsed.entered === 'boolean') state.entered = parsed.entered;
+        if (parsed.activeRoomId) state.activeRoomId = parsed.activeRoomId;
+        if (Array.isArray(parsed.rooms) && parsed.rooms.length > 0) state.rooms = parsed.rooms;
+        if (Array.isArray(parsed.members)) state.members = parsed.members;
+        if (Array.isArray(parsed.messages) && parsed.messages.length > 0) state.messages = parsed.messages;
+      } catch (_) {}
+    }
+
+    function ensureCurrentMemberInRoster() {
+      if (!state.userId) {
+        state.userId = 'thf-' + Math.random().toString(36).slice(2, 10);
+      }
+      const existingIndex = state.members.findIndex((m) => m.id === state.userId);
+      const record = {
+        id: state.userId,
+        displayName: state.displayName,
+        tagline: state.tagline,
+        isAdmin: state.isAdmin,
+        lastSeen: Date.now()
+      };
+      if (existingIndex >= 0) {
+        state.members[existingIndex] = record;
+      } else {
+        state.members.push(record);
+      }
+    }
+
+    function enterSquadRoom(nameInputVal, asAdmin) {
+      const cleanName = String(nameInputVal || '').trim() || (asAdmin ? 'ROB THF VP' : 'THF Squad Member');
+      state.displayName = cleanName;
+      state.tagline = asAdmin ? 'Squad Owner / Admin' : 'THF Squad Member';
+      state.isAdmin = Boolean(asAdmin);
+      state.entered = true;
+      ensureCurrentMemberInRoster();
+      saveAppState();
+      renderView();
+      showToast(asAdmin ? ('Admin unlocked for ' + cleanName) : ('Welcome to Team Hurt\'s Feelings, ' + cleanName + '!'));
+    }
+
+    function returnToGate() {
+      state.entered = false;
+      saveAppState();
+      renderView();
+      const codeInput = document.getElementById('gate-code-input');
+      if (codeInput && !codeInput.value.trim()) {
+        codeInput.value = DEFAULT_TEAM_CODE;
+      }
+      const pinInput = document.getElementById('gate-admin-pin-input');
+      if (pinInput) pinInput.value = '';
+    }
+
+    function handleTeammateEnter() {
+      const nameEl = document.getElementById('gate-name-input');
+      const codeEl = document.getElementById('gate-code-input');
+      const enteredCode = ((codeEl && codeEl.value) || DEFAULT_TEAM_CODE).trim().toUpperCase();
+      if (enteredCode !== DEFAULT_TEAM_CODE) {
+        showToast('Team Access Code is ' + DEFAULT_TEAM_CODE + '.');
+        return;
+      }
+      enterSquadRoom(nameEl ? nameEl.value : '', false);
+    }
+
+    function handleAdminUnlock() {
+      const adminNameEl = document.getElementById('gate-admin-name-input');
+      const pinEl = document.getElementById('gate-admin-pin-input');
+      const pinVal = (pinEl && pinEl.value ? pinEl.value : '').trim();
+      if (pinVal && pinVal !== DEFAULT_MASTER_PIN && pinVal.toUpperCase() !== DEFAULT_TEAM_CODE) {
+        showToast('Use PIN ' + DEFAULT_MASTER_PIN + ' to unlock Admin.');
+        return;
+      }
+      enterSquadRoom(adminNameEl ? adminNameEl.value : '', true);
+    }
+
+    function renderSidebar() {
+      const channelList = document.getElementById('channel-list');
+      const rosterList = document.getElementById('roster-list');
+      const rosterCountPill = document.getElementById('roster-count-pill');
+      const memberCountEl = document.getElementById('sidebar-member-count');
+      const adminBadge = document.getElementById('admin-badge');
+      const avatarEl = document.getElementById('current-user-avatar');
+      const userNameEl = document.getElementById('current-user-name');
+      const userTagEl = document.getElementById('current-user-tagline');
+
+      if (adminBadge) {
+        adminBadge.classList.toggle('hidden', !state.isAdmin);
+      }
+      if (memberCountEl) {
+        memberCountEl.textContent = 'Open cap: ' + OPEN_JOIN_CAP + ' • Max: ' + MAX_SQUAD_MEMBERS.toLocaleString();
+      }
+      if (avatarEl) avatarEl.textContent = getInitials(state.displayName);
+      if (userNameEl) userNameEl.textContent = state.displayName;
+      if (userTagEl) userTagEl.textContent = state.tagline;
+
+      if (channelList) {
+        channelList.innerHTML = state.rooms.map((room) => {
+          const isActive = room.id === state.activeRoomId;
+          return `
+            <button type="button" data-room-id="${escapeHtml(room.id)}" class="channel-item-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-bold transition cursor-pointer ${
+              isActive
+                ? 'bg-rose-600 text-white shadow-sm'
+                : 'text-zinc-300 hover:bg-zinc-800/80'
+            }">
+              <span>${escapeHtml(room.icon || '🔊')}</span>
+              <span class="truncate">${escapeHtml(room.name)}</span>
+            </button>
+          `;
+        }).join('');
+
+        channelList.querySelectorAll('.channel-item-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const roomId = btn.getAttribute('data-room-id');
+            if (roomId) {
+              state.activeRoomId = roomId;
+              saveAppState();
+              renderMainHeader();
+              renderSidebar();
+              renderMessages();
+              const sidebar = document.getElementById('squad-sidebar');
+              if (window.innerWidth < 768 && sidebar) {
+                sidebar.classList.add('hidden');
+              }
+            }
+          });
+        });
+      }
+
+      const query = state.searchQuery.trim().toLowerCase();
+      const filteredMembers = state.members.filter((m) => {
+        if (!query) return true;
+        return String(m.displayName || '').toLowerCase().includes(query) ||
+               String(m.tagline || '').toLowerCase().includes(query);
+      });
+
+      if (rosterCountPill) {
+        rosterCountPill.textContent = state.members.length + (state.members.length === 1 ? ' member' : ' members');
+      }
+
+      if (rosterList) {
+        if (filteredMembers.length === 0) {
+          rosterList.innerHTML = '<div class="text-[11px] text-zinc-500 px-2 py-1">No matching teammates.</div>';
+        } else {
+          rosterList.innerHTML = filteredMembers.map((m) => `
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                <span class="text-xs font-semibold text-zinc-200 truncate">${escapeHtml(m.displayName)}</span>
+              </div>
+              ${m.isAdmin ? '<span class="text-[10px] font-extrabold text-amber-400 shrink-0">ADMIN</span>' : ''}
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    function renderMainHeader() {
+      const room = state.rooms.find((r) => r.id === state.activeRoomId) || state.rooms[0] || DEFAULT_ROOMS[0];
+      const iconEl = document.getElementById('active-room-icon');
+      const nameEl = document.getElementById('active-room-name');
+      const descEl = document.getElementById('active-room-desc');
+      const mobileTitle = document.getElementById('mobile-room-title');
+
+      if (iconEl) iconEl.textContent = room.icon || '🔊';
+      if (nameEl) nameEl.textContent = room.name || 'General Banter';
+      if (descEl) descEl.textContent = room.description || '';
+      if (mobileTitle) mobileTitle.textContent = (room.icon || '#') + ' ' + (room.name || 'General Banter');
+    }
+
+    function renderMessages() {
+      const feed = document.getElementById('messages-feed');
+      if (!feed) return;
+
+      const query = state.searchQuery.trim().toLowerCase();
+      const roomMessages = state.messages.filter((msg) => {
+        if (msg.roomId !== state.activeRoomId) return false;
+        if (!query) return true;
+        return String(msg.text || '').toLowerCase().includes(query) ||
+               String(msg.author || '').toLowerCase().includes(query);
+      });
+
+      if (roomMessages.length === 0) {
+        feed.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-16 px-4 text-zinc-500">
+            <div class="text-3xl mb-2">💬</div>
+            <div class="text-sm font-bold text-zinc-300">No messages in this channel yet</div>
+            <div class="text-xs mt-1">Be the first in the squad to post a message, photo, or video.</div>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = roomMessages.map((msg) => {
+        const photoBlock = msg.photoUrl
+          ? `<div class="mt-2.5"><img src="${msg.photoUrl}" alt="Squad photo" class="max-h-72 rounded-2xl border border-zinc-800 object-cover" /></div>`
+          : '';
+        const videoBlock = msg.videoUrl
+          ? `<div class="mt-2.5"><video src="${msg.videoUrl}" controls class="max-h-72 rounded-2xl border border-zinc-800 bg-black"></video></div>`
+          : '';
+        const textBlock = msg.text
+          ? `<p class="text-sm text-zinc-100 whitespace-pre-wrap break-words mt-1">${escapeHtml(msg.text)}</p>`
+          : '';
+
+        return `
+          <div class="p-4 rounded-2xl bg-zinc-900/90 border border-zinc-800/90 max-w-2xl">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-xl bg-gradient-to-br from-rose-500 to-indigo-500 flex items-center justify-center text-[11px] font-black text-white shrink-0">
+                ${escapeHtml(getInitials(msg.author))}
+              </span>
+              <span class="text-xs font-extrabold text-white">${escapeHtml(msg.author)}</span>
+              ${msg.isAdmin ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-extrabold">ADMIN</span>' : ''}
+              <span class="text-[11px] text-zinc-500 ml-auto">${escapeHtml(formatTime(msg.createdAt))}</span>
+            </div>
+            ${textBlock}
+            ${photoBlock}
+            ${videoBlock}
+          </div>
+        `;
+      }).join('');
+
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function updateAttachmentPreview() {
+      const bar = document.getElementById('attachment-preview-bar');
+      const label = document.getElementById('attachment-preview-label');
+      if (!bar || !label) return;
+
+      if (state.pendingPhotoUrl) {
+        label.textContent = '📷 Photo ready: ' + (state.pendingPhotoName || 'photo');
+        bar.classList.remove('hidden');
+      } else if (state.pendingVideoUrl) {
+        label.textContent = '🎬 Video ready: ' + (state.pendingVideoName || 'video');
+        bar.classList.remove('hidden');
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function clearAttachment() {
+      state.pendingPhotoUrl = '';
+      state.pendingPhotoName = '';
+      state.pendingVideoUrl = '';
+      state.pendingVideoName = '';
+      const photoInput = document.getElementById('photo-file-input');
+      const videoInput = document.getElementById('video-file-input');
+      if (photoInput) photoInput.value = '';
+      if (videoInput) videoInput.value = '';
+      updateAttachmentPreview();
+    }
+
+    function renderView() {
+      const gateScreen = document.getElementById('access-gate-screen');
+      const appShell = document.getElementById('app-shell');
+
+      if (state.entered) {
+        if (gateScreen) {
+          gateScreen.classList.add('hidden');
+          gateScreen.style.display = 'none';
+        }
+        if (appShell) {
+          appShell.classList.remove('hidden');
+          appShell.style.display = 'flex';
+        }
+        renderSidebar();
+        renderMainHeader();
+        renderMessages();
+        updateAttachmentPreview();
+      } else {
+        if (appShell) {
+          appShell.classList.add('hidden');
+          appShell.style.display = 'none';
+        }
+        if (gateScreen) {
+          gateScreen.classList.remove('hidden');
+          gateScreen.style.display = 'flex';
+        }
+      }
+    }
+
+    // Immediate global fallbacks in case event listeners or storage get blocked in in-app browsers
+    window.__thfQuickEnter = function(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      try {
+        handleTeammateEnter();
+      } catch (_) {
+        const nameEl = document.getElementById('gate-name-input');
+        enterSquadRoom(nameEl ? nameEl.value : 'THF Squad Member', false);
+      }
+    };
+
+    window.__thfQuickUnlock = function(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      try {
+        handleAdminUnlock();
+      } catch (_) {
+        const adminNameEl = document.getElementById('gate-admin-name-input');
+        enterSquadRoom(adminNameEl ? adminNameEl.value : 'ROB THF VP', true);
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadAppState();
+
+      const enterBtn = document.getElementById('gate-enter-squad-btn');
+      const unlockBtn = document.getElementById('gate-admin-unlock-btn');
+      const gateForm = document.getElementById('gate-request-form');
+
+      if (enterBtn) {
+        enterBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          handleTeammateEnter();
+        });
+      }
+      if (unlockBtn) {
+        unlockBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          handleAdminUnlock();
+        });
+      }
+      if (gateForm) {
+        gateForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          handleTeammateEnter();
+        });
+      }
+
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const sidebar = document.getElementById('squad-sidebar');
+      if (mobileMenuBtn && sidebar) {
+        mobileMenuBtn.addEventListener('click', () => {
+          sidebar.classList.toggle('hidden');
+          sidebar.classList.toggle('flex');
+        });
+      }
+
+      const signOutBtn = document.getElementById('sign-out-btn');
+      const mobileLeaveBtn = document.getElementById('mobile-leave-btn');
+      if (signOutBtn) signOutBtn.addEventListener('click', returnToGate);
+      if (mobileLeaveBtn) mobileLeaveBtn.addEventListener('click', returnToGate);
+
+      const searchInput = document.getElementById('squad-search-input');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value || '';
+          renderSidebar();
+          renderMessages();
+        });
+      }
+
+      const photoInput = document.getElementById('photo-file-input');
+      if (photoInput) {
+        photoInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.pendingVideoUrl = '';
+            state.pendingVideoName = '';
+            state.pendingPhotoUrl = String(reader.result || '');
+            state.pendingPhotoName = file.name;
+            updateAttachmentPreview();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      const videoInput = document.getElementById('video-file-input');
+      if (videoInput) {
+        videoInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          state.pendingPhotoUrl = '';
+          state.pendingPhotoName = '';
+          state.pendingVideoUrl = URL.createObjectURL(file);
+          state.pendingVideoName = file.name;
+          updateAttachmentPreview();
+        });
+      }
+
+      const clearAttachBtn = document.getElementById('clear-attachment-btn');
+      if (clearAttachBtn) clearAttachBtn.addEventListener('click', clearAttachment);
+
+      const composerForm = document.getElementById('chat-composer-form');
+      if (composerForm) {
+        composerForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const msgInput = document.getElementById('chat-message-input');
+          const text = msgInput ? msgInput.value.trim() : '';
+          if (!text && !state.pendingPhotoUrl && !state.pendingVideoUrl) {
+            showToast('Type a message or pick a photo/video first.');
+            return;
+          }
+
+          state.messages.push({
+            id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            roomId: state.activeRoomId,
+            author: state.displayName,
+            isAdmin: state.isAdmin,
+            text,
+            photoUrl: state.pendingPhotoUrl,
+            videoUrl: state.pendingVideoUrl,
+            createdAt: Date.now()
+          });
+
+          if (msgInput) msgInput.value = '';
+          clearAttachment();
+          saveAppState();
+          renderMessages();
+        });
+      }
+
+      const channelModal = document.getElementById('new-channel-modal');
+      const openChannelBtn = document.getElementById('open-channel-modal-btn');
+      const closeChannelBtn = document.getElementById('close-channel-modal-btn');
+      const createChannelForm = document.getElementById('create-channel-form');
+
+      if (openChannelBtn && channelModal) {
+        openChannelBtn.addEventListener('click', () => channelModal.classList.remove('hidden'));
+      }
+      if (closeChannelBtn && channelModal) {
+        closeChannelBtn.addEventListener('click', () => channelModal.classList.add('hidden'));
+      }
+      if (createChannelForm && channelModal) {
+        createChannelForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameEl = document.getElementById('new-channel-name');
+          const iconEl = document.getElementById('new-channel-icon');
+          const descEl = document.getElementById('new-channel-desc');
+          const name = nameEl ? nameEl.value.trim() : '';
+          if (!name) return;
+
+          const newRoom = {
+            id: 'room-' + Date.now(),
+            name,
+            icon: (iconEl && iconEl.value.trim()) || '🔊',
+            description: (descEl && descEl.value.trim()) || 'Custom squad channel.'
+          };
+          state.rooms.push(newRoom);
+          state.activeRoomId = newRoom.id;
+          createChannelForm.reset();
+          channelModal.classList.add('hidden');
+          saveAppState();
+          renderSidebar();
+          renderMainHeader();
+          renderMessages();
+          showToast('Channel #' + name + ' created!');
+        });
+      }
+
+      const profileModal = document.getElementById('profile-modal');
+      const editProfileBtn = document.getElementById('edit-profile-btn');
+      const mobileProfileBtn = document.getElementById('mobile-profile-btn');
+      const closeProfileBtn = document.getElementById('close-profile-modal-btn');
+      const editProfileForm = document.getElementById('edit-profile-form');
+
+      function openProfileEditor() {
+        const nameInput = document.getElementById('profile-name-input');
+        const tagInput = document.getElementById('profile-tagline-input');
+        if (nameInput) nameInput.value = state.displayName;
+        if (tagInput) tagInput.value = state.tagline;
+        if (profileModal) profileModal.classList.remove('hidden');
+      }
+
+      if (editProfileBtn) editProfileBtn.addEventListener('click', openProfileEditor);
+      if (mobileProfileBtn) mobileProfileBtn.addEventListener('click', openProfileEditor);
+      if (closeProfileBtn && profileModal) {
+        closeProfileBtn.addEventListener('click', () => profileModal.classList.add('hidden'));
+      }
+      if (editProfileForm && profileModal) {
+        editProfileForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById('profile-name-input');
+          const tagInput = document.getElementById('profile-tagline-input');
+          const newName = nameInput ? nameInput.value.trim() : '';
+          if (!newName) return;
+          state.displayName = newName;
+          state.tagline = (tagInput && tagInput.value.trim()) || 'THF Squad Member';
+          ensureCurrentMemberInRoster();
+          profileModal.classList.add('hidden');
+          saveAppState();
+          renderSidebar();
+          renderMessages();
+          showToast('Profile updated!');
+        });
+      }
+
+      renderView();
+    });
+  </script>
+</body>
+</html>
