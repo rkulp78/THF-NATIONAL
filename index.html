@@ -183,6 +183,10 @@
       const CHANNEL_NAME = 'thf_hertz_feelings_channel_v3';
       const TEAM_CODE = 'THF2026';
       const ADMIN_PIN = '2026';
+      // Shared squad sync slot across all phones and PCs using a free key-value HTTP store
+      const KV_BASE_URL = 'https://keyvalue.immanuel.co/api/KeyVal';
+      const KV_KEY = 'thf_hertz_feelings_shared_v1';
+      const SYNC_INTERVAL_MS = 3000;
 
       const DEFAULT_ROOMS = [
         { id: 'room-general-banter', name: 'General Banter', icon: '🔊', description: 'Main TEAM HERTZ FEELINGS room.' },
@@ -443,6 +447,79 @@
         renderAttachmentBar();
       }
 
+      function setSyncStatus(msg, isLive) {
+        const el = document.getElementById('sync-status-text');
+        if (!el) return;
+        el.textContent = msg;
+        el.className = 'text-[10px] font-bold mb-2 ' + (isLive ? 'text-lime-400' : 'text-zinc-400');
+      }
+
+      function buildSharedPayload() {
+        return {
+          updatedAt: Date.now(),
+          rooms: state.rooms,
+          members: state.members,
+          messages: state.messages.slice(-80)
+        };
+      }
+
+      async function pullFromCloud() {
+        try {
+          const res = await fetch(KV_BASE_URL + '/GetValue/' + encodeURIComponent(KV_KEY), {
+            cache: 'no-store'
+          });
+          if (!res.ok) return;
+          const rawText = await res.text();
+          if (!rawText) return;
+          // KeyValue API may return a JSON-encoded string or direct JSON object
+          let parsed = JSON.parse(rawText);
+          if (typeof parsed === 'string') {
+            parsed = JSON.parse(parsed);
+          }
+          if (!parsed || typeof parsed !== 'object') return;
+          const beforeLen = state.messages.length + state.members.length + state.rooms.length;
+          mergeIncoming(parsed);
+          const afterLen = state.messages.length + state.members.length + state.rooms.length;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              userId: state.userId,
+              displayName: state.displayName,
+              tagline: state.tagline,
+              isAdmin: state.isAdmin,
+              entered: state.entered,
+              activeRoomId: state.activeRoomId,
+              rooms: state.rooms,
+              members: state.members,
+              messages: state.messages.slice(-120)
+            }));
+          } catch (_) {}
+          setSyncStatus('Live sync active • Connected across phones & PCs', true);
+          if (state.entered && afterLen !== beforeLen) {
+            renderAll();
+          } else if (state.entered && Array.isArray(parsed.messages)) {
+            renderMessages();
+            renderSidebar();
+          }
+        } catch (_) {
+          setSyncStatus('Local & tab sync active • Retrying cloud sync...', false);
+        }
+      }
+
+      async function pushToCloud() {
+        try {
+          const payload = buildSharedPayload();
+          const res = await fetch(
+            KV_BASE_URL + '/UpdateValue/' + encodeURIComponent(KV_KEY) + '/' + encodeURIComponent(JSON.stringify(payload)),
+            { method: 'POST' }
+          );
+          if (res.ok) {
+            setSyncStatus('Live sync active • Synced across phones & PCs', true);
+          }
+        } catch (_) {
+          setSyncStatus('Saved locally • Will retry cloud sync', false);
+        }
+      }
+
       function renderAll() {
         renderSidebar();
         renderHeader();
@@ -471,6 +548,10 @@
 
       loadState();
       renderView();
+      pullFromCloud();
+      setInterval(function () {
+        pullFromCloud();
+      }, SYNC_INTERVAL_MS);
 
       document.getElementById('gate-enter-squad-btn').addEventListener('click', function () {
         const nameEl = document.getElementById('gate-name-input');
@@ -481,6 +562,7 @@
           return;
         }
         enterRoom(nameEl ? nameEl.value : '', false);
+        pushToCloud();
       });
 
       document.getElementById('gate-admin-unlock-btn').addEventListener('click', function () {
@@ -492,6 +574,7 @@
           return;
         }
         enterRoom(adminNameEl ? adminNameEl.value : '', true);
+        pushToCloud();
       });
 
       function goGate() {
@@ -559,6 +642,7 @@
         clearAttachment();
         saveState();
         renderMessages();
+        pushToCloud();
       });
 
       const chModal = document.getElementById('new-channel-modal');
@@ -581,6 +665,7 @@
         chModal.classList.add('hidden');
         saveState();
         renderAll();
+        pushToCloud();
         showToast('Created #' + name);
       });
     })();
